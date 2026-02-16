@@ -309,17 +309,19 @@ app.get(
               return;
             }
           } else {
-            // Local STT
+            // Local STT — send as multipart binary (faster than base64 JSON)
             const sttStartTime = performance.now();
+            const audioBlob = new Blob([arrayBuffer], { type: "audio/wav" });
+            const formData = new FormData();
+            formData.append("audio", audioBlob, "audio.wav");
             const whisperRes = await fetch(
-              `${WHISPER_SERVER_URL}/transcribe-base64`,
+              `${WHISPER_SERVER_URL}/transcribe`,
               {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ audio_base64: base64Audio }),
+                body: formData,
               }
             );
-            const result = await whisperRes.json();
+            const result = await whisperRes.json() as { transcript: string };
             transcript = result.transcript;
             console.log("STT time(ms):", performance.now() - sttStartTime);
             console.log("transcript:", transcript);
@@ -416,12 +418,35 @@ async function warmUpGemini() {
   }
 }
 
+async function waitForWhisper(maxRetries = 30, delayMs = 500) {
+  for (let i = 0; i < maxRetries; i++) {
+    try {
+      const res = await fetch(`${WHISPER_SERVER_URL}/health`);
+      if (res.ok) {
+        console.log("Whisper STT server ready");
+        // Warm up with a tiny audio to trigger model initialization
+        const silence = new Uint8Array(44); // minimal WAV header
+        const blob = new Blob([silence], { type: "audio/wav" });
+        const form = new FormData();
+        form.append("audio", blob, "warmup.wav");
+        try {
+          await fetch(`${WHISPER_SERVER_URL}/transcribe`, { method: "POST", body: form });
+        } catch {}
+        console.log("Whisper STT warm-up complete");
+        return;
+      }
+    } catch {}
+    await new Promise((r) => setTimeout(r, delayMs));
+  }
+  console.warn("Whisper STT server not available after retries");
+}
+
 server
   .on("error", (err) => console.error(err))
   .on("listening", () => {
     console.log(`Listening on port ${config.port}`);
-    // Warm up both services in parallel
-    Promise.all([waitForPiper(), warmUpGemini()]).then(() => {
+    // Warm up all services in parallel
+    Promise.all([waitForPiper(), waitForWhisper(), warmUpGemini()]).then(() => {
       console.log("All services warmed up and ready");
     });
   });

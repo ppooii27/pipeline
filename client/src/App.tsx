@@ -64,9 +64,7 @@ export default function App() {
     console.log("VAD started");
 
     const wsProtocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const wsUrl = import.meta.env.DEV
-      ? "ws://localhost:3000/ws"
-      : `${wsProtocol}//${window.location.host}/ws`;
+    const wsUrl = `${wsProtocol}//${window.location.host}/ws`;
     wsRef.current = new WebSocket(wsUrl);
     wsRef.current.binaryType = "arraybuffer";
     wsRef.current.onopen = async () => {

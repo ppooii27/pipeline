@@ -30,7 +30,8 @@ WORKDIR /app
 # Install CPU-only PyTorch to keep the image small (~200MB vs ~2GB with CUDA)
 COPY requirements.txt .
 RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu && \
-    pip install --no-cache-dir -r requirements.txt
+    pip install --no-cache-dir -r requirements.txt && \
+    pip install --no-cache-dir fastapi uvicorn
 
 COPY piper_server.py .
 

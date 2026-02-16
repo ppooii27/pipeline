@@ -1,0 +1,43 @@
+# Local development override — use with:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+#
+# Hot reload: edit code on your host, containers auto-restart.
+services:
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile.dev
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_URL=http://api:3000
+    volumes:
+      - ./client/src:/app/src
+      - ./client/public:/app/public
+      - ./client/index.html:/app/index.html
+      - ./client/vite.config.ts:/app/vite.config.ts
+    depends_on:
+      - api
+
+  api:
+    env_file: ./api/.env
+    environment:
+      - NODE_ENV=development
+      - WHISPER_SERVER_URL=http://whisper:8001
+      - PIPER_SERVER_URL=http://piper:8002/synthesize
+      - GOOGLE_APPLICATION_CREDENTIALS=/app/gcloud-credentials.json
+    volumes:
+      - ./api:/app
+      - /app/node_modules
+      - ~/.config/gcloud/application_default_credentials.json:/app/gcloud-credentials.json:ro
+    command: npx tsx --watch index.ts
+
+  whisper:
+    volumes:
+      - ./whisper-server/whisper_server.py:/app/whisper_server.py
+    command: uvicorn whisper_server:app --host 0.0.0.0 --port 8001 --reload
+
+  piper:
+    volumes:
+      - ./piper-tts/piper_server.py:/app/piper_server.py
+    command: uvicorn piper_server:app --host 0.0.0.0 --port 8002 --reload
