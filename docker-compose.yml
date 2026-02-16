@@ -1,0 +1,34 @@
+services:
+  client:
+    build: ./client
+    ports:
+      - "80:80"
+    depends_on:
+      - api
+
+  api:
+    build: ./api
+    environment:
+      - PORT=3000
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - GCP_PROJECT=${GCP_PROJECT}
+      - GCP_LOCATION=${GCP_LOCATION}
+      - NODE_ENV=production
+      - WHISPER_SERVER_URL=http://whisper:8001
+      - PIPER_SERVER_URL=http://piper:8002/synthesize
+    depends_on:
+      - whisper
+      - piper
+    # For GCP Vertex AI auth, mount the service account key
+    # volumes:
+    #   - ./gcp-key.json:/app/gcp-key.json:ro
+    # environment:
+    #   - GOOGLE_APPLICATION_CREDENTIALS=/app/gcp-key.json
+
+  whisper:
+    build: ./whisper-server
+    # No ports exposed to host — only accessible within Docker network
+
+  piper:
+    build: ./piper-tts
+    # No ports exposed to host — only accessible within Docker network

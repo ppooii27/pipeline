@@ -1,0 +1,14 @@
+{
+  "name": "pipeline",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently -k -n whisper,piper,api,client -c blue,magenta,green,cyan \"npm run dev:whisper\" \"npm run dev:piper\" \"npm run dev:api\" \"npm run dev:client\"",
+    "dev:whisper": "cd whisper-server && .venv/bin/uvicorn whisper_server:app --host 127.0.0.1 --port 8001",
+    "dev:piper": "cd piper-tts && DYLD_LIBRARY_PATH=../api/bin/onnxruntime-osx-arm64-1.22.0/lib /opt/homebrew/bin/python3.11 -m uvicorn piper_server:app --host 127.0.0.1 --port 8002",
+    "dev:api": "cd api && npm start",
+    "dev:client": "cd client && npm run dev"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
